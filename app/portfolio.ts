@@ -1,8 +1,42 @@
-// Public contribution snapshot checked against GitHub on 2026-11-25.
-export const portfolioUpdated = '2026-11-25';
-export const contributionStats = { merged: 98, repositories: 28, recent: 31 };
-export const researchUpdated = '2026-11-25';
-export const researchStats = { papers: 4, accepted: 1, preprints: 3 };
+import snapshot from './merges.json';
+
+export const portfolioUpdated = '2026-12-15';
+export const merges = snapshot.map(([ref, title, date]) => {
+  const [repo, number] = ref.split('#');
+  return {
+    repo,
+    number: '#' + number,
+    title,
+    date,
+    href: 'https://github.com/' + repo + '/pull/' + number,
+  };
+});
+export const contributionStats = {
+  merged: merges.length,
+  repositories: new Set(merges.map((m) => m.repo)).size,
+};
+export const researchUpdated = '2026-12-15';
+
+export const drafts = [
+  {
+    name: 'Explicit RIP',
+    title: 'Flat explicit restricted isometries',
+    description:
+      'Can a fixed sign matrix preserve the length of every sparse vector? This draft studies a construction beyond the two-thirds exponent and includes a Lean proof replay.',
+    href: 'https://github.com/QinXi-ai/explicit-rip',
+    pdf: 'docs/pdf/explicit_rip.pdf',
+    guide: 'docs/README.md',
+  },
+  {
+    name: 'Correlation clustering',
+    title: 'The sharp 4/3 gap of the cluster LP',
+    description:
+      'How much can fractional cluster assignments save? This draft gives a computer-assisted proof of a sharp bound for complete signed graphs.',
+    href: 'https://github.com/QinXi-ai/correlation-clustering',
+    pdf: 'a2_four_thirds_paper/four_thirds.pdf',
+    guide: 'proofs/README.md',
+  },
+];
 
 export const latestPaper = {
   title:
@@ -42,7 +76,7 @@ export const projects = [
   {
     name: 'identity-testing-lean',
     description:
-      "530-module Lean 4 formalization of instance-optimal identity testing at the original TV radius, including certified rational interval evaluation and axiom audit.",
+      '530-module Lean 4 formalization of instance-optimal identity testing at the original TV radius, including certified rational interval evaluation and axiom audit.',
     language: 'Lean 4',
     href: 'https://github.com/QinXi-ai/identity-testing-lean',
   },
@@ -256,80 +290,6 @@ export const contributions = [
     href: 'https://github.com/3b1b/manim/pull/2501',
   },
 ];
-
-export const domainClusters = [
-  {
-    id: 'Agent security',
-    label: 'Agent security & systems',
-    prs: 47,
-    repos: 3,
-    highlight: 'sysknife · agent-sweep · atomic',
-    accent: '#89d3d1',
-  },
-  {
-    id: 'GPU & Mojo',
-    label: 'GPU kernels & Mojo',
-    prs: 16,
-    repos: 1,
-    highlight: 'dllm-labs/mojo-dllm (RTX Blackwell)',
-    accent: '#e3cfa0',
-  },
-  {
-    id: 'Query engines',
-    label: 'Query & data engines',
-    prs: 5,
-    repos: 3,
-    highlight: 'apache/datafusion · dataprof · Vex',
-    accent: '#6bd4a5',
-  },
-  {
-    id: 'Developer tools',
-    label: 'Developer tooling & CLI',
-    prs: 16,
-    repos: 11,
-    highlight: 'vscode-eslint · clinker · seiri · shot-scraper',
-    accent: '#b89fd0',
-  },
-  {
-    id: 'Scientific Python',
-    label: 'Scientific & numerical',
-    prs: 6,
-    repos: 4,
-    highlight: 'xarray · stickler · manim · numax',
-    accent: '#4ea8ab',
-  },
-] as const;
-
-export const recentMerges = [
-  {
-    repo: 'mojo-dllm',
-    number: '#175',
-    title: 'Calibrate DiffusionGemma parity on fixed reference inputs',
-    date: '24 Nov',
-    href: 'https://github.com/dllm-labs/mojo-dllm/pull/175',
-  },
-  {
-    repo: 'sysknife',
-    number: '#828',
-    title: 'Pin the MCP publisher and scan all CI workflows',
-    date: '20 Nov',
-    href: 'https://github.com/lacs-project/sysknife/pull/828',
-  },
-  {
-    repo: 'sysknife',
-    number: '#786',
-    title: 'Export both audit chains and verify them offline',
-    date: '15 Nov',
-    href: 'https://github.com/lacs-project/sysknife/pull/786',
-  },
-  {
-    repo: 'datafusion',
-    number: '#25988',
-    title: 'Add opt-in native grouped integer DISTINCT counts',
-    date: '08 Nov',
-    href: 'https://github.com/apache/datafusion/pull/25988',
-  },
-] as const;
 
 // Award levels, tracks, and years confirmed by Xi Qin on 2026-10-02.
 // English event names are descriptive translations; background sources are linked.

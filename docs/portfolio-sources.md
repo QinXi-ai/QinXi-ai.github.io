@@ -48,3 +48,13 @@ Xi Qin confirmed all four award years (2026), prize levels, and the two openvela
 | National Undergraduate Electrical Mathematical Modeling Competition — CSEE Cup | [Official overview](https://shumo.neepu.edu.cn/jszz/jsgk.htm), [Official rules](https://shumo.neepu.edu.cn/jszz/csgz.htm) | National scope; Chinese Society for Electrical Engineering organizer; three-person teams; 72-hour paper submission. |
 
 The two openvela track names follow the author's confirmation. The [public smart-home submission](https://github.com/QinXi-ai/openvela-smarthome-agent) supports the technical description of natural-language requests, tools, and simulated device control.
+
+## December 15, 2026 refresh
+
+The current snapshot in [merges.json](../app/merges.json) lists 114 public
+merged pull requests in 29 repositories outside QinXi-ai's personal namespace.
+The table includes organization and collaboration projects. Earlier counts
+above are historical. The two additional entries are research drafts linked
+from [explicit-rip](https://github.com/QinXi-ai/explicit-rip) and
+[correlation-clustering](https://github.com/QinXi-ai/correlation-clustering).
+Their inclusion does not imply peer review or acceptance.

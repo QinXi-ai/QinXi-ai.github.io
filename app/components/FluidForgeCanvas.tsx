@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { FieldMode, mountFluidField } from './fluidField';
+import { Icon } from './Icons';
+import { starlight } from './starlight';
+import { type FieldMode, mountFluidField } from './fluidField';
 
 const FIELD_MODES: readonly { id: FieldMode; label: string }[] = [
-  { id: 'mineral', label: 'MINERAL' },
-  { id: 'topo', label: 'TOPO' },
-  { id: 'calm', label: 'CALM' },
+  { id: 'mineral', label: 'Nebula' },
+  { id: 'topo', label: 'Topo' },
+  { id: 'calm', label: 'Calm' },
 ];
 
 function subscribeReducedMotion(onStoreChange: () => void) {
@@ -36,11 +38,15 @@ export function FluidForgeCanvas() {
   const pausedRef = useRef(paused);
   const modeRef = useRef(mode);
   const fieldRef = useRef<ReturnType<typeof mountFluidField>>(null);
+  const starsRef = useRef<HTMLCanvasElement>(null);
+  const light = useRef<ReturnType<typeof starlight>>(undefined);
+  const beacon = useRef<HTMLButtonElement>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     pausedRef.current = paused;
     fieldRef.current?.setPaused(paused);
+    light.current?.setPaused(paused);
   }, [paused]);
 
   useEffect(() => {
@@ -71,35 +77,29 @@ export function FluidForgeCanvas() {
   }, [prefersReducedMotion]);
 
   useEffect(() => {
-    let disposed = false;
-    let cancelStart: (() => void) | undefined;
-    async function start() {
-      const renderer = await import('./fluidField').catch(() => null);
-      if (!renderer || disposed || !canvasRef.current) return;
-      fieldRef.current = renderer.mountFluidField(
-        canvasRef.current,
+    const canvas = canvasRef.current!;
+    const mount = () => {
+      fieldRef.current = mountFluidField(
+        canvas,
         pausedRef.current,
         modeRef.current,
       );
       setReady(Boolean(fieldRef.current));
-    }
-    function onLoad() {
-      if (typeof window.requestIdleCallback === 'function') {
-        const idle = window.requestIdleCallback(() => void start(), {
-          timeout: 800,
-        });
-        cancelStart = () => window.cancelIdleCallback(idle);
-      } else {
-        const timer = window.setTimeout(() => void start(), 0);
-        cancelStart = () => window.clearTimeout(timer);
-      }
-    }
-    if (document.readyState === 'complete') onLoad();
-    else window.addEventListener('load', onLoad, { once: true });
+    };
+    const lost = (e: Event) => {
+      e.preventDefault();
+      fieldRef.current?.dispose();
+      fieldRef.current = null;
+      setReady(false);
+    };
+    mount();
+    light.current = starlight(starsRef.current!, pausedRef.current);
+    canvas.addEventListener('webglcontextlost', lost);
+    canvas.addEventListener('webglcontextrestored', mount);
     return () => {
-      disposed = true;
-      window.removeEventListener('load', onLoad);
-      cancelStart?.();
+      canvas.removeEventListener('webglcontextlost', lost);
+      canvas.removeEventListener('webglcontextrestored', mount);
+      light.current?.dispose();
       fieldRef.current?.dispose();
       fieldRef.current = null;
     };
@@ -115,6 +115,21 @@ export function FluidForgeCanvas() {
   const activeModeLabel =
     FIELD_MODES.find((m) => m.id === mode)?.label ?? 'MINERAL';
 
+  function ignite() {
+    const el = beacon.current!;
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2,
+      y = r.top + r.height / 2;
+    fieldRef.current?.ripple(x / window.innerWidth, 1 - y / window.innerHeight);
+    light.current?.burst(x, y);
+    el.animate(
+      [
+        { opacity: 1, filter: 'brightness(2.2)' },
+        { opacity: 0, filter: 'brightness(1)' },
+      ],
+      { duration: 1150, easing: 'ease-out' },
+    );
+  }
   return (
     <>
       <div className="forge-backdrop" aria-hidden="true">
@@ -123,38 +138,68 @@ export function FluidForgeCanvas() {
           className="forge-canvas"
           style={{ visibility: ready ? 'visible' : 'hidden' }}
         />
-        <div className="forge-facets" />
+        <canvas ref={starsRef} className="starlight" />
       </div>
-      {ready ? (
-        <aside className="field-hud" aria-label="Fluid background controls">
+      <div className="voyager">
+        <svg
+          width="0"
+          height="0"
+          aria-hidden="true"
+          style={{ position: 'absolute' }}
+        >
+          <defs>
+            <filter
+              id="suit-matte"
+              colorInterpolationFilters="sRGB"
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
+            >
+              <feColorMatrix
+                type="matrix"
+                values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  7 7 7 0 -.07"
+              />
+            </filter>
+          </defs>
+        </svg>
+        <div className="suit" aria-hidden="true" />
+        <button
+          ref={beacon}
+          className="beacon"
+          aria-label="Touch the star"
+          title="Touch the star"
+          onClick={ignite}
+        />
+      </div>
+      <aside className="field-hud" aria-label="Starfield controls">
+        <button
+          className="field-toggle"
+          onClick={() => setManualPaused(!paused)}
+          aria-label={paused ? 'Play starfield' : 'Pause starfield'}
+          title={paused ? 'Play starfield' : 'Pause starfield'}
+        >
+          <Icon name={paused ? 'play' : 'pause'} />
+        </button>
+        {ready && (
           <button
-            type="button"
-            className="field-hud-btn"
-            onClick={() => setManualPaused(!paused)}
-            aria-pressed={!paused}
-          >
-            <span className={paused ? 'hud-dot hud-dot-paused' : 'hud-dot'} />
-            <span>{paused ? 'PAUSED' : 'LIVE'}</span>
-          </button>
-          <span className="field-hud-sep" aria-hidden="true" />
-          <button
-            type="button"
-            className="field-hud-btn field-hud-mode"
+            className="mode"
             onClick={cycleMode}
-            title="Cycle shader mode: Mineral / Topographic / Calm"
+            title="Switch between Nebula, Topo and Calm"
           >
-            <span>MODE · {activeModeLabel}</span>
+            <span>{activeModeLabel}</span>
+            <Icon name="chevron" />
           </button>
-          <button
-            type="button"
-            className="field-hud-btn field-hud-pulse"
-            onClick={() => fieldRef.current?.ripple()}
-            title="Send a radial ripple through the mineral field"
-          >
-            PULSE ✦
-          </button>
-        </aside>
-      ) : null}
+        )}
+        <button
+          className="spark"
+          aria-label="Send a pulse"
+          onClick={ignite}
+          title="Send a pulse"
+        >
+          ✦
+        </button>
+      </aside>
     </>
   );
 }

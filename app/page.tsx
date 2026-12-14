@@ -1,16 +1,14 @@
 import { ContributionsSection } from './components/ContributionsSection';
-import { FluidForgeCanvas } from './components/FluidForgeCanvas';
-import { SimplexFieldArt } from './components/SimplexFieldArt';
 import { SiteChrome } from './components/SiteChrome';
-import { TelemetryCounter } from './components/TelemetryCounter';
+import { Icon } from './components/Icons';
+import { FluidForgeCanvas } from './components/FluidForgeCanvas';
 import {
+  drafts,
   contributionStats,
   identityPaper,
   latestPaper,
-  mergedSearch,
   projects,
   recognition,
-  researchStats,
   researchUpdated,
   selectionPaper,
 } from './portfolio';
@@ -23,31 +21,6 @@ function Arrow() {
   );
 }
 
-function SectionHeading({
-  number,
-  label,
-  title,
-  id,
-  children,
-}: {
-  number: string;
-  label: string;
-  title: string;
-  id: string;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div className="section-heading">
-      <div>
-        <span className="section-index">{number}</span>
-        <p>{label}</p>
-      </div>
-      <h2 id={id}>{title}</h2>
-      {children}
-    </div>
-  );
-}
-
 function getAwardTier(awardEn: string): string {
   const normalized = awardEn.toLowerCase();
   if (normalized.includes('first')) return 'tier-gold';
@@ -57,118 +30,139 @@ function getAwardTier(awardEn: string): string {
 
 export default function Home() {
   return (
-    <main id="top" className="forge-main">
-      <FluidForgeCanvas />
+    <main id="top" className="portfolio">
       <a className="skip-link" href="#research">
         Skip to research
       </a>
       <SiteChrome />
-
-      <div className="page-shell">
-        <section className="hero" aria-labelledby="hero-title">
-          <div className="hero-copy">
-            <p className="eyebrow hero-eyebrow">
-              <span className="status-dot" />
-              Research &amp; open-source engineering · Wuhan University
-            </p>
+      <section className="hero" aria-labelledby="hero-title">
+        <FluidForgeCanvas />
+        <div className="wrap hero-grid">
+          <div className="hero-content">
+            <div className="location">
+              <i /> Wuhan University
+            </div>
             <h1 id="hero-title">
-              From first
+              We will be the
               <br />
-              <em>principles</em>
+              generation that
               <br />
-              to working code.
+              <em>touches the stars.</em>
             </h1>
-            <p className="hero-intro">
-              I&apos;m Xi Qin, at Wuhan University. I work on learning theory,
-              reproducible AI evaluation, and the software that puts ideas to
-              work.
-            </p>
-            <div className="hero-actions">
+            <p lang="zh-CN">我们将会是触摸群星的一代</p>
+            <div className="buttons">
               <a className="button button-primary" href="#research">
-                <span>Explore the research</span>
-                <span aria-hidden="true">↓</span>
+                Explore research <Icon name="down" />
               </a>
               <a
-                className="button button-ghost"
+                className="button github"
                 href="https://github.com/QinXi-ai"
                 target="_blank"
                 rel="noreferrer"
               >
-                <span>GitHub</span>
-                <Arrow />
-              </a>
-              <a className="text-link hero-latest" href={latestPaper.href}>
-                <span>
-                  Latest paper · <strong>{latestPaper.venue}</strong>
-                </span>
-                <span aria-hidden="true">↓</span>
+                <svg
+                  width="19"
+                  height="19"
+                  viewBox="0 0 16 16"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.39l-.01-1.49c-2.23.49-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.23 1.88.88 2.34.67.07-.52.28-.88.51-1.08-1.78-.2-3.65-.89-3.65-3.96 0-.88.31-1.59.82-2.15-.08-.2-.35-1.02.08-2.13 0 0 .67-.22 2.2.82a7.7 7.7 0 0 1 4 0c1.52-1.04 2.19-.82 2.19-.82.44 1.11.17 1.93.09 2.13.51.56.82 1.27.82 2.15 0 3.08-1.88 3.75-3.66 3.95.29.25.54.74.54 1.49l-.01 2.32c0 .22.15.47.55.39A8 8 0 0 0 8 0Z" />
+                </svg>
+                GitHub <Arrow />
               </a>
             </div>
           </div>
+        </div>
+      </section>
 
-          <SimplexFieldArt />
-        </section>
-
-        <div className="overview" aria-label="Portfolio at a glance">
-          <a href="#research" className="overview-tile mineral-card" data-reveal="">
-            <TelemetryCounter value={researchStats.papers} pad={2} />
-            <span>
-              Research papers
-              <br />
-              {researchStats.accepted} accepted · {researchStats.preprints}{' '}
-              preprints
-            </span>
+      <div className="wrap page-shell">
+        <div className="stats">
+          <a href="#research">
+            <Icon name="book" />
+            <div>
+              <b>{4 + drafts.length}</b>
+              <span>Research papers</span>
+            </div>
           </a>
-          <a
-            href={mergedSearch}
-            target="_blank"
-            rel="noreferrer"
-            className="overview-tile mineral-card"
-            data-reveal=""
-            data-delay="1"
-          >
-            <TelemetryCounter value={contributionStats.merged} />
-            <span>
-              Public PRs merged <Arrow />
-            </span>
+          <a href="#contributions">
+            <Icon name="merge" />
+            <div>
+              <b>{contributionStats.merged}</b>
+              <span>Merged PRs</span>
+            </div>
           </a>
-          <div
-            className="overview-tile mineral-card"
-            data-reveal=""
-            data-delay="2"
-          >
-            <TelemetryCounter value={contributionStats.repositories} />
-            <span>Repositories contributed to</span>
-          </div>
-          <a
-            href="#recognition"
-            className="overview-tile mineral-card"
-            data-reveal=""
-            data-delay="3"
-          >
-            <TelemetryCounter value={4} pad={2} />
-            <span>
-              Competition awards <Arrow />
-            </span>
+          <a href="#work">
+            <Icon name="terminal" />
+            <div>
+              <b>{projects.length}</b>
+              <span>Selected projects</span>
+            </div>
+          </a>
+          <a href="#recognition">
+            <Icon name="trophy" />
+            <div>
+              <b>{recognition.length}</b>
+              <span>Awards</span>
+            </div>
           </a>
         </div>
-
         <section
           id="research"
           className="section"
           aria-labelledby="research-title"
         >
-          <SectionHeading
-            number="01"
-            label="Selected research"
-            title="Questions, made precise."
-            id="research-title"
-          >
-            <p className="section-intro">
-              Sharp mathematical answers and evaluations you can inspect.
-            </p>
-          </SectionHeading>
-
+          <div className="section-heading">
+            <h2 id="research-title">Selected research</h2>
+            <a className="text-link" href={latestPaper.href}>
+              {latestPaper.venue} ↓
+            </a>
+          </div>
+          <p className="research-intro">
+            I’m Xi Qin. I study learning theory and AI evaluation at Wuhan
+            University, and build open-source research tools.
+          </p>
+          <div className="drafts">
+            {drafts.map((item) => (
+              <article key={item.href} className="draft mineral-card">
+                <div className="paper-meta">
+                  <span className="tag">Draft</span>December 2026
+                </div>
+                <h3>
+                  <a href={item.href} target="_blank" rel="noreferrer">
+                    {item.title}
+                  </a>
+                </h3>
+                <p>{item.description}</p>
+                <div className="paper-links">
+                  <a
+                    className="text-link"
+                    href={item.href + '/blob/main/' + item.pdf}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Paper <Arrow />
+                  </a>
+                  <a
+                    className="text-link"
+                    href={item.href + '/blob/main/' + item.guide}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Proof guide <Arrow />
+                  </a>
+                  <a
+                    className="text-link"
+                    href={item.href}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Code <Arrow />
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
           <article
             id="failure-steps-are-not-repair-intents"
             className="paper-feature mineral-card"
@@ -241,7 +235,7 @@ export default function Home() {
           <article className="paper-secondary mineral-card">
             <div>
               <p className="eyebrow">
-                Latest preprint · Distribution testing · 23 October 2026
+                Preprint · Distribution testing · 23 October 2026
               </p>
               <h3>
                 <a href={identityPaper.href} target="_blank" rel="noreferrer">
@@ -256,7 +250,7 @@ export default function Home() {
                 distribution at the original radius.
               </p>
               <p>
-                The preprint resolves{' '}
+                The preprint reports a resolution of{' '}
                 <strong>Canonne&apos;s COLT 2024 Open Question 1</strong> in the
                 countable-alphabet model, with matching upper and lower bounds
                 and a polynomial-time factor-two approximation for explicit
@@ -316,9 +310,9 @@ export default function Home() {
                 mean—in every dimension.
               </p>
               <p>
-                It resolves the <i>n</i> = 3 column of the data-selection
-                question posed at COLT 2025, and characterizes how the extremal
-                geometry changes with dimension.
+                The preprint addresses the <i>n</i> = 3 column of the
+                data-selection question posed at COLT 2025, and characterizes
+                how the extremal geometry changes with dimension.
               </p>
               <div className="paper-byline">
                 <span>Xi Qin · Wuhan University</span>
@@ -429,24 +423,16 @@ export default function Home() {
 
           <p className="data-note research-note">
             Research updated{' '}
-            <time dateTime={researchUpdated}>25 November 2026</time>.
+            <time dateTime={researchUpdated}>15 December 2026</time>.
           </p>
         </section>
 
         <ContributionsSection />
 
         <section id="work" className="section" aria-labelledby="work-title">
-          <SectionHeading
-            number="03"
-            label="Selected projects"
-            title="Tools for the work ahead."
-            id="work-title"
-          >
-            <p className="section-intro">
-              Research software, developer tooling, and small devices with
-              useful jobs.
-            </p>
-          </SectionHeading>
+          <div className="section-heading">
+            <h2 id="work-title">Selected projects</h2>
+          </div>
           <div className="project-list">
             {projects.map((item, index) => (
               <a
@@ -475,17 +461,9 @@ export default function Home() {
           className="section"
           aria-labelledby="recognition-title"
         >
-          <SectionHeading
-            number="04"
-            label="Selected recognition"
-            title="A few milestones."
-            id="recognition-title"
-          >
-            <p className="section-intro">
-              2026 · Competitions &amp; awards{' '}
-              <span lang="zh-CN">/ 竞赛与获奖</span>
-            </p>
-          </SectionHeading>
+          <div className="section-heading">
+            <h2 id="recognition-title">Awards</h2>
+          </div>
           <div className="recognition-list">
             {recognition.map((item) => (
               <article
@@ -552,7 +530,7 @@ export default function Home() {
                 GitHub <Arrow />
               </a>
               <a href={latestPaper.href}>
-                Latest paper <Arrow />
+                WSDM Findings <Arrow />
               </a>
               <a href="#top">Back to top ↑</a>
             </div>

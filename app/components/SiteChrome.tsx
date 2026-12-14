@@ -1,205 +1,170 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CommandPalette } from './CommandPalette';
+import { SimplexFieldArt } from './SimplexFieldArt';
+import { Instrument } from './Instrument';
+import { Icon } from './Icons';
 
-const NAV_ITEMS = [
-  { href: '#research', id: 'research', label: 'Research', chapter: 1 },
-  {
-    href: '#contributions',
-    id: 'contributions',
-    label: 'Open source',
-    chapter: 2,
-  },
-  { href: '#work', id: 'work', label: 'Projects', chapter: 3 },
-  { href: '#recognition', id: 'recognition', label: 'Recognition', chapter: 4 },
-] as const;
+const nav = [
+  ['research', 'Research'],
+  ['contributions', 'Open source'],
+  ['work', 'Projects'],
+  ['recognition', 'Awards'],
+];
 
 export function SiteChrome() {
-  const [scrolled, setScrolled] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [activeSection, setActiveSection] = useState<string>('');
-
+  const [menu, setMenu] = useState(false);
+  const [active, setActive] = useState('');
+  const lab = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const sectionElements = NAV_ITEMS.flatMap((item) => {
-      const el = document.getElementById(item.id);
-      return el ? [{ el, id: item.id, chapter: item.chapter }] : [];
-    });
-
-    let lastChapter = -1;
-    const emitChapter = (chapter: number) => {
-      if (chapter === lastChapter) return;
-      lastChapter = chapter;
-      window.dispatchEvent(
-        new CustomEvent<number>('forge:section', { detail: chapter }),
-      );
+    const chapter = nav.findIndex(([id]) => id === active) + 1;
+    window.dispatchEvent(new CustomEvent('forge:section', { detail: chapter }));
+  }, [active]);
+  function showLab() {
+    setMenu(false);
+    lab.current?.showModal();
+  }
+  useEffect(() => {
+    const sections = nav.map(([id]) => document.getElementById(id));
+    const update = () => {
+      let id = '';
+      sections.forEach((el) => {
+        if (el && el.getBoundingClientRect().top < 150) id = el.id;
+      });
+      setActive(id);
     };
-
-    const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 24);
-      const maxScroll = Math.max(
-        document.documentElement.scrollHeight - window.innerHeight,
-        1,
-      );
-      setProgress(Math.min(Math.max(y / maxScroll, 0), 1));
-
-      if (y < 140) {
-        setActiveSection('');
-        emitChapter(0);
-        return;
-      }
-
-      const probeY = Math.max(150, window.innerHeight * 0.28);
-      let current = '';
-      let currentChapter = 0;
-      for (const entry of sectionElements) {
-        if (entry.el.getBoundingClientRect().top <= probeY) {
-          current = entry.id;
-          currentChapter = entry.chapter;
-        }
-      }
-      setActiveSection(current);
-      emitChapter(currentChapter);
+    const closeMenu = (event: Event) => {
+      if (
+        event instanceof KeyboardEvent
+          ? event.key === 'Escape'
+          : !(event.target as HTMLElement).closest('.site-header')
+      )
+        setMenu(false);
     };
-
-    // Specular border spotlight: update hovered and nearby visible mineral cards
-    let pointerRaf = 0;
-    let lastClientX = 0;
-    let lastClientY = 0;
-    const updateCardSpotlights = () => {
-      pointerRaf = 0;
-      const cards = document.querySelectorAll<HTMLElement>('.mineral-card');
-      const margin = 220;
-      for (const card of cards) {
-        const rect = card.getBoundingClientRect();
-        if (
-          rect.bottom < -margin ||
-          rect.top > window.innerHeight + margin ||
-          rect.right < -margin ||
-          rect.left > window.innerWidth + margin
-        ) {
-          continue;
-        }
-        const near =
-          lastClientX >= rect.left - margin &&
-          lastClientX <= rect.right + margin &&
-          lastClientY >= rect.top - margin &&
-          lastClientY <= rect.bottom + margin;
-        if (near) {
-          card.style.setProperty('--mx', `${lastClientX - rect.left}px`);
-          card.style.setProperty('--my', `${lastClientY - rect.top}px`);
-          card.style.setProperty('--spot', '1');
-        } else if (card.style.getPropertyValue('--spot') === '1') {
-          card.style.setProperty('--spot', '0');
-        }
-      }
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      lastClientX = e.clientX;
-      lastClientY = e.clientY;
-      if (!pointerRaf) {
-        pointerRaf = requestAnimationFrame(updateCardSpotlights);
-      }
-    };
-
-    // Scroll reveal choreography
-    const revealEls = Array.from(
-      document.querySelectorAll<HTMLElement>('[data-reveal]'),
-    );
-    const reducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)',
-    ).matches;
-
-    let revealObserver: IntersectionObserver | null = null;
-    if (reducedMotion || typeof IntersectionObserver === 'undefined') {
-      for (const el of revealEls) el.classList.add('is-revealed');
-    } else {
-      revealObserver = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('is-revealed');
-              revealObserver?.unobserve(entry.target);
-            }
-          }
-        },
-        { threshold: 0.08, rootMargin: '0px 0px -32px 0px' },
-      );
-      for (const el of revealEls) {
-        const rect = el.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 0.92) {
-          el.classList.add('is-revealed');
-        } else {
-          revealObserver.observe(el);
-        }
-      }
-    }
-
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('open-lab', showLab);
+    window.addEventListener('keydown', closeMenu);
+    window.addEventListener('click', closeMenu);
     return () => {
-      cancelAnimationFrame(pointerRaf);
-      revealObserver?.disconnect();
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('open-lab', showLab);
+      window.removeEventListener('keydown', closeMenu);
+      window.removeEventListener('click', closeMenu);
     };
   }, []);
-
   return (
-    <header className={scrolled ? 'site-header is-scrolled' : 'site-header'}>
-      <div className="header-inner">
-        <a className="wordmark" href="#top" aria-label="Xi Qin, back to top">
-          <span className="monogram">
-            <span>XQ</span>
-          </span>
-          <span className="wordmark-text">
-            <strong>Xi Qin</strong>
-            <small>Wuhan University</small>
-          </span>
-        </a>
-        <nav aria-label="Primary navigation">
-          {NAV_ITEMS.map((item) => (
-            <a
-              key={item.id}
-              href={item.href}
-              className={activeSection === item.id ? 'is-active' : undefined}
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
-        <div className="header-actions">
-          <button
-            type="button"
-            className="header-cmd"
-            onClick={() =>
-              window.dispatchEvent(new Event('forge:open-palette'))
-            }
-            title="Open command palette (⌘K or /)"
+    <>
+      <header className="site-header">
+        <div className="wrap header-inner">
+          <a
+            className="brand"
+            aria-label="Xi Qin"
+            href="#top"
+            onClick={() => setMenu(false)}
           >
-            <span>Search</span>
-            <kbd>⌘K</kbd>
-          </button>
-          <a className="header-contact" href="mailto:3624951962qx@gmail.com">
-            <span>Let&apos;s talk</span>
-            <span className="arrow-glyph" aria-hidden="true">
-              ↗
-            </span>
+            <svg
+              width="40"
+              height="40"
+              viewBox="0 0 48 48"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle
+                cx="24"
+                cy="24"
+                r="15"
+                stroke="currentColor"
+                strokeWidth=".75"
+              />
+              <path
+                d="M24 0L27 21 46 24 27 27 24 48 21 27 2 24 21 21Z"
+                fill="currentColor"
+              />
+              <path
+                d="M10 10L38 38M10 38L38 10"
+                stroke="currentColor"
+                strokeWidth="1.1"
+              />
+              <circle cx="37" cy="10" r="2.1" fill="currentColor" />
+            </svg>
+            <span>Xi Qin</span>
           </a>
+          <nav
+            aria-label="Primary"
+            id="navigation"
+            className={menu ? 'open' : ''}
+          >
+            {nav.map(([id, label]) => (
+              <a
+                key={id}
+                href={'#' + id}
+                aria-current={active === id ? 'location' : undefined}
+                onClick={() => setMenu(false)}
+              >
+                {label}
+              </a>
+            ))}
+            <button onClick={showLab}>Lab</button>
+          </nav>
+          <div className="header-actions">
+            <button
+              className="square"
+              aria-label="Search"
+              title="Search or render a knot (Ctrl K or /)"
+              onClick={() => {
+                setMenu(false);
+                window.dispatchEvent(new Event('forge:open-palette'));
+              }}
+            >
+              <Icon name="search" />
+            </button>
+            <a className="contact" href="mailto:3624951962qx@gmail.com">
+              Contact
+              <Icon name="arrow" />
+            </a>
+            <button
+              className="square menu-toggle"
+              aria-label="Menu"
+              aria-controls="navigation"
+              aria-expanded={menu}
+              onClick={() => setMenu(!menu)}
+            >
+              <Icon name={menu ? 'close' : 'menu'} />
+            </button>
+          </div>
         </div>
-      </div>
-      <div
-        className="scroll-rail"
-        style={{ transform: `scaleX(${progress})` }}
-        aria-hidden="true"
-      />
+      </header>
       <CommandPalette />
-    </header>
+      <Instrument />
+      <dialog className="lab" ref={lab} aria-label="Interactive lab">
+        <div>
+          <div className="lab-heading">
+            {' '}
+            Interactive lab
+            <button
+              className="square"
+              aria-label="Close lab"
+              onClick={() => lab.current?.close()}
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+          <button
+            className="launch-knot"
+            onClick={() => {
+              lab.current?.close();
+              window.dispatchEvent(
+                new CustomEvent('render-knot', { detail: { p: 2, q: 3 } }),
+              );
+            }}
+          >
+            3D torus knot <Icon name="expand" />
+          </button>
+          <SimplexFieldArt />
+        </div>
+      </dialog>
+    </>
   );
 }

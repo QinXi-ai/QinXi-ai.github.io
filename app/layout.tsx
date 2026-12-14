@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import styles from './globals.css?inline';
 
 export const viewport: Viewport = {
-  themeColor: '#091113',
+  themeColor: '#071316',
 };
 
 export const metadata: Metadata = {
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Xi Qin — Research & Open Source',
     description:
-      'From first principles to working code. Learning theory, AI evaluation, and open-source engineering.',
+      'We will be the generation that touches the stars. Learning theory, AI evaluation, and open-source engineering.',
     type: 'website',
     images: [
       {
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Xi Qin — Research & Open Source',
     description:
-      'From first principles to working code. Learning theory, AI evaluation, and open-source engineering.',
+      'We will be the generation that touches the stars. Learning theory, AI evaluation, and open-source engineering.',
     images: ['/og.png'],
   },
 };
@@ -47,14 +47,14 @@ export default function RootLayout({
         <style dangerouslySetInnerHTML={{ __html: styles }} />
         <link
           rel="preload"
-          href="/fonts/cormorant-garamond.woff2"
+          href="/fonts/plus-jakarta-sans.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"
         />
         <link
           rel="preload"
-          href="/fonts/cormorant-garamond-italic.woff2"
+          href="/fonts/cormorant-garamond.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"

@@ -69,7 +69,7 @@ vec2 poleWarp(vec2 p, vec2 center, float strength, float twist, float rays) {
 
 float facetLine(vec2 p, vec2 n, float offset, float width) {
   float dist = abs(dot(p, normalize(n)) - offset);
-  return smoothstep(width, 0.0, dist);
+  return 1.0 - smoothstep(0.0, width, dist);
 }
 
 void main() {
@@ -80,15 +80,15 @@ void main() {
   float topoBlend = smoothstep(0.35, 0.65, 1.0 - abs(u_mode - 1.0));
   float calmBlend = smoothstep(1.35, 1.65, u_mode);
 
-  float t = u_time * mix(0.14, 0.045, calmBlend);
+  float t = u_time * mix(0.094, 0.035, calmBlend);
   float scrollDrift = u_scroll * 0.28;
   vec2 mouseP = (u_mouse - 0.5) * vec2(aspect, 1.0);
 
   // Smooth chapter harmonics: 0=Hero, 1=Research, 2=Open Source, 3=Projects, 4=Recognition
-  float chResearch = exp(-pow(u_chapter - 1.0, 2.0) * 1.4);
-  float chOpenSource = exp(-pow(u_chapter - 2.0, 2.0) * 1.4);
-  float chProjects = exp(-pow(u_chapter - 3.0, 2.0) * 1.4);
-  float chRecognition = exp(-pow(u_chapter - 4.0, 2.0) * 1.4);
+  float chResearch = exp(-pow(abs(u_chapter - 1.0), 2.0) * 1.4);
+  float chOpenSource = exp(-pow(abs(u_chapter - 2.0), 2.0) * 1.4);
+  float chProjects = exp(-pow(abs(u_chapter - 3.0), 2.0) * 1.4);
+  float chRecognition = exp(-pow(abs(u_chapter - 4.0), 2.0) * 1.4);
 
   // Architectural crystal refraction panes (subtly rotate with chapter)
   float f1 = step(0.0, dot(p, normalize(vec2(0.76, -0.65))) - (0.18 - chOpenSource * 0.06));
@@ -102,7 +102,7 @@ void main() {
     (f3 - 0.5) * vec2(0.045, 0.015) +
     (f4 - 0.5) * vec2(-0.018, -0.025);
 
-  vec2 sp = p + refractShift * (1.0 - calmBlend * 0.45) + vec2(0.0, -scrollDrift);
+  vec2 sp = p - vec2(aspect * .18,0.) + refractShift * topoBlend + vec2(0.0, -scrollDrift);
 
   // Three mineral singularities that subtly migrate per chapter
   vec2 poleA = vec2(0.02 + sin(t * 0.65) * 0.03 + chResearch * 0.10, 0.14 + cos(t * 0.52) * 0.025) + mouseP * 0.05;
@@ -115,10 +115,10 @@ void main() {
   float pulseWave = sin((pulseDist - (1.0 - u_pulse) * 1.45) * 18.0) * exp(-pulseDist * 2.6) * u_pulse;
 
   vec2 w = sp;
-  w += poleWarp(sp, poleA, 0.26, 1.15, 11.0);
-  w += poleWarp(sp, poleB, 0.34, -1.35, 13.0);
-  w += poleWarp(sp, poleC, 0.22, 0.95, 9.0);
-  w += poleWarp(sp, mouseP, 0.14, 0.65, 7.0);
+  w += poleWarp(sp, poleA, 0.18, 1.15, 11.0);
+  w += poleWarp(sp, poleB, 0.19, -1.35, 13.0);
+  w += poleWarp(sp, poleC, 0.14, 0.95, 9.0);
+  w += poleWarp(sp, mouseP, 0.075, 0.65, 7.0);
   w += normalize(sp - pulseP + 0.001) * pulseWave * 0.065;
 
   vec2 dB = sp - poleB;
@@ -210,24 +210,33 @@ void main() {
   seam += facetLine(p, vec2(1.0, 0.0), aspect * (0.37 - chProjects * 0.04), 0.0022);
   seam += facetLine(p, vec2(0.84, 0.54), -0.36, 0.0018);
   seam += facetLine(p, vec2(0.76, -0.65), -0.38, 0.0016);
-  col += mix(cGlacial, cGilt, 0.35 + chResearch * 0.25) * seam * (0.22 + topoBlend * 0.12);
+  col += mix(cGlacial, cGilt, 0.35 + chResearch * 0.25) * seam * topoBlend * .3;
 
-  // Pulse luminescence
-  col += mix(cGlacial, cGilt, topoBlend * 0.45) * abs(pulseWave) * 0.26;
-
-  // Lithographic mineral micro-grain
-  float grain = (hash(gl_FragCoord.xy + fract(u_time) * 17.0) - 0.5) * 0.034;
-  col += grain;
-
-  // Depth vignette & readability darkening as user scrolls into content sections
-  float vig = smoothstep(1.38, 0.18, length(p * vec2(0.78, 0.95)));
-  float scrollCalm = mix(0.84, 0.52, clamp(u_scroll * 1.4, 0.0, 1.0)) * mix(1.0, 0.72, calmBlend);
-  col = mix(cAbyss * 0.65, col, vig) * scrollCalm;
-
-  // Subtle top-left reading clearance so hero display serif stays effortlessly crisp
-  float heroReadMask = smoothstep(0.62, 0.05, length(uv - vec2(0.22, 0.56)));
-  col = mix(col, col * 0.68, heroReadMask * (1.0 - clamp(u_scroll * 2.0, 0.0, 1.0)));
-
+  // Thin, illuminated layers of dust in the same warped coordinates as the
+  // mineral field. A diagonal ridge leaves the title in a dark pocket.
+  float ridge = uv.y - .41 - (uv.x-.68)*1.12 - .09*sin(7.*uv.x+t*.35);
+  float arc = ridge + (q.x-.5)*.38 + (r.x-.5)*.24;
+  float deep = exp(-3.5*abs(arc));
+  float dust = exp(-9.*abs(arc)) * (.28+pow(flow,2.)*1.75);
+  float stream = exp(-32.*abs(arc)) * smoothstep(.28,.79,fineVeins);
+  float bright = pow(smoothstep(.37,.83,flow),2.) * deep;
+  vec3 sea = mix(vec3(.016,.037,.052),vec3(.023,.08,.092),q.x);
+  vec3 clouds = mix(vec3(.055,.4,.44), vec3(.22,.17,.43),smoothstep(.48,.9,r.x+.13*uv.y));
+  sea += col*(.26+deep*.4) * (.45+flow);
+  sea += clouds*(dust*.7+bright*.66);
+  sea += vec3(.36,.68,.68)*stream*.78;
+  sea += vec3(.94,.63,.28)*giltMask*.38*deep;
+  sea += vec3(.73,.53,.35)*pow(fineVeins,5.)*deep;
+  sea += (hash(gl_FragCoord.xy)-.5)*(.018+.09*dust);
+  float glow = smoothstep(.24,.77,uv.x) * .7+.30;
+  float mobile = 1.-smoothstep(.74,1.02,aspect);
+  glow *= 1.-mobile*smoothstep(.48,.72,uv.y)*.78;
+  float vignette = 1.-.5*smoothstep(.38,.74,length(uv-.5));
+  col = mix(vec3(.009,.025,.035),sea,glow*vignette);
+  col += vec3(.03,.076,.082)*(.5+q.y)*exp(-5.*abs(uv.y-.12-.32*uv.x));
+  col = mix(col, col*.42,calmBlend);
+  float shell = pulseDist - (1.-u_pulse)*.82;
+  col += vec3(1.,.76,.42)*u_pulse*(exp(-abs(shell)*23.)*.49+exp(-abs(shell)*210.)*.46+exp(-9.*pulseDist)*.56);
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
 `;
@@ -375,6 +384,10 @@ export function mountFluidField(
 
   function draw(now: number) {
     frame = 0;
+    if (document.querySelector('.instrument.expanded')) {
+      schedule();
+      return;
+    }
     const delta = now - lastDraw;
     if (delta < interval - 1) {
       schedule();
@@ -425,6 +438,7 @@ export function mountFluidField(
   }
 
   function onPointerMove(e: PointerEvent) {
+    if (paused) return;
     target.x = e.clientX / window.innerWidth;
     target.y = 1 - e.clientY / window.innerHeight;
     schedule();
@@ -455,9 +469,12 @@ export function mountFluidField(
   }
 
   function onPointerDown(e: PointerEvent) {
+    if (paused || document.querySelector('.instrument.expanded')) return;
     if (
       e.target instanceof Element &&
-      e.target.closest('a, button, summary, details, svg, dialog, [role="dialog"]')
+      e.target.closest(
+        'a, button, summary, details, svg, dialog, [role="dialog"]',
+      )
     )
       return;
     ripple(e.clientX / window.innerWidth, 1 - e.clientY / window.innerHeight);

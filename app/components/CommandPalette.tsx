@@ -2,13 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  contributions,
+  merges,
+  drafts,
   identityPaper,
   latestPaper,
   projects,
   selectionPaper,
 } from '../portfolio';
-import type { FieldMode } from './fluidField';
 
 interface CommandItem {
   id: string;
@@ -40,15 +40,6 @@ const BIBTEX_EVAL = `@article{qin2026eval,
   year={2026}
 }`;
 
-function dispatchField(
-  detail:
-    | { type: 'pulse' }
-    | { type: 'mode'; mode: FieldMode }
-    | { type: 'toggle-pause' },
-) {
-  window.dispatchEvent(new CustomEvent('forge:command', { detail }));
-}
-
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -57,15 +48,19 @@ export function CommandPalette() {
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const items = useMemo<CommandItem[]>(() => {
-    const copyText = (text: string, label: string) => {
-      void navigator.clipboard?.writeText(text);
-      setToast(`Copied ${label}`);
+    const copyText = async (text: string, label: string) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        setToast('Copied ' + label);
+      } catch {
+        setToast('Clipboard unavailable');
+      }
       window.setTimeout(() => setToast(null), 1800);
     };
     const jump = (hash: string) => {
       setOpen(false);
       const target = document.querySelector(hash);
-      target?.scrollIntoView({ behavior: 'smooth' });
+      target?.scrollIntoView({ behavior: 'auto' });
     };
     const openUrl = (url: string) => {
       setOpen(false);
@@ -76,7 +71,7 @@ export function CommandPalette() {
       {
         id: 'nav-research',
         group: 'Navigate',
-        label: 'Jump to 01 / Selected research',
+        label: 'Selected research',
         meta: '#research',
         keywords: 'papers wsdm canonne colt arxiv',
         run: () => jump('#research'),
@@ -84,7 +79,7 @@ export function CommandPalette() {
       {
         id: 'nav-contrib',
         group: 'Navigate',
-        label: 'Jump to 02 / Open-source contributions',
+        label: 'Open-source contributions',
         meta: '#contributions',
         keywords: 'pr github mojo datafusion sysknife',
         run: () => jump('#contributions'),
@@ -92,7 +87,7 @@ export function CommandPalette() {
       {
         id: 'nav-work',
         group: 'Navigate',
-        label: 'Jump to 03 / Selected projects',
+        label: 'Selected projects',
         meta: '#work',
         keywords: 'projects lean moss fastread mooncat',
         run: () => jump('#work'),
@@ -100,54 +95,37 @@ export function CommandPalette() {
       {
         id: 'nav-recognition',
         group: 'Navigate',
-        label: 'Jump to 04 / Recognition & awards',
+        label: 'Recognition & awards',
         meta: '#recognition',
         keywords: 'awards ccf quantum openvela',
         run: () => jump('#recognition'),
       },
       {
-        id: 'field-pulse',
-        group: 'Field & Shader',
-        label: 'Emit radial shockwave pulse',
-        meta: 'PULSE ✦',
-        keywords: 'webgl ripple animation effect',
+        id: 'playground',
+        group: 'Explore',
+        label: 'Open interactive lab',
+        meta: 'Lab',
+        keywords: 'extremal proof lean gpu kernel',
         run: () => {
-          dispatchField({ type: 'pulse' });
           setOpen(false);
+          window.dispatchEvent(new Event('open-lab'));
         },
       },
+      ...drafts.map((p) => ({
+        id: p.href,
+        group: 'Drafts',
+        label: p.title,
+        meta: 'GitHub ↗',
+        keywords: p.name,
+        run: () => openUrl(p.href),
+      })),
       {
-        id: 'field-mineral',
-        group: 'Field & Shader',
-        label: 'Shader mode: Mineral Fluid',
-        meta: 'MINERAL',
-        keywords: 'shader background default webgl',
-        run: () => {
-          dispatchField({ type: 'mode', mode: 'mineral' });
-          setOpen(false);
-        },
-      },
-      {
-        id: 'field-topo',
-        group: 'Field & Shader',
-        label: 'Shader mode: Topographic Instrument Grid',
-        meta: 'TOPO',
-        keywords: 'contour wireframe grid scientific shader',
-        run: () => {
-          dispatchField({ type: 'mode', mode: 'topo' });
-          setOpen(false);
-        },
-      },
-      {
-        id: 'field-calm',
-        group: 'Field & Shader',
-        label: 'Shader mode: Calm Low-Motion',
-        meta: 'CALM',
-        keywords: 'quiet dim battery low power shader',
-        run: () => {
-          dispatchField({ type: 'mode', mode: 'calm' });
-          setOpen(false);
-        },
+        id: 'eval',
+        group: 'Research',
+        label: 'What Does an Evaluation License?',
+        meta: 'arXiv ↗',
+        keywords: 'audit inspect evals 2608.19269',
+        run: () => openUrl('https://arxiv.org/abs/2608.19269'),
       },
       {
         id: 'copy-email',
@@ -216,12 +194,12 @@ export function CommandPalette() {
       run: () => openUrl(p.href),
     }));
 
-    const prItems: CommandItem[] = contributions.map((c) => ({
+    const prItems: CommandItem[] = merges.map((c) => ({
       id: `pr-${c.href}`,
       group: 'Merged PRs',
       label: `${c.repo} ${c.number} — ${c.title}`,
-      meta: `${c.mergedAt} ↗`,
-      keywords: `${c.category} ${c.summary} ${c.repo}`,
+      meta: `${c.date} ↗`,
+      keywords: `${c.repo}`,
       run: () => openUrl(c.href),
     }));
 
@@ -230,7 +208,39 @@ export function CommandPalette() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return items.slice(0, 12);
+    const knot = /^t\s*\(\s*([1-7])\s*,\s*([1-7])\s*\)$/.exec(q);
+    if (knot) {
+      const p = Number(knot[1]),
+        winding = Number(knot[2]);
+      return [
+        {
+          id: 'render',
+          group: 'WebGL',
+          label: 'Render T(' + p + ', ' + winding + ')',
+          meta: 'Enter ↵',
+          run: () => {
+            setOpen(false);
+            window.dispatchEvent(
+              new CustomEvent('render-knot', { detail: { p, q: winding } }),
+            );
+          },
+        },
+      ];
+    }
+    if (!q || q.startsWith('t('))
+      return [
+        {
+          id: 'knot',
+          group: 'WebGL',
+          label: 'Type T(p, q) with integers from 1 to 7',
+          meta: 'Try T(5, 7)',
+          run: () => {
+            setQuery('T(5, 7)');
+            setActiveIndex(0);
+          },
+        },
+        ...(q ? [] : items.slice(0, 11)),
+      ];
     return items
       .filter((item) =>
         `${item.group} ${item.label} ${item.meta} ${item.keywords}`
@@ -250,6 +260,7 @@ export function CommandPalette() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector('.expanded,.lab[open]')) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setOpen((prev) => {
@@ -291,8 +302,14 @@ export function CommandPalette() {
     if (open) {
       requestAnimationFrame(() => inputRef.current?.focus());
     }
-  }, [open]);
+  }, [open, query]);
 
+  useEffect(() => {
+    if (open)
+      document
+        .querySelector('.palette-item.is-active')
+        ?.scrollIntoView({ block: 'nearest' });
+  }, [open, safeIndex]);
   if (!open) return null;
 
   return (
@@ -338,7 +355,8 @@ export function CommandPalette() {
                 filtered[safeIndex].run();
               }
             }}
-            placeholder="Search papers, 98 PRs, projects, BibTeX, shader modes..."
+            aria-label="Search portfolio"
+            placeholder="Search papers, PRs, projects or type T(5, 7)…"
             className="palette-input"
           />
           <kbd className="palette-kbd">ESC</kbd>
@@ -368,8 +386,8 @@ export function CommandPalette() {
         </div>
 
         <div className="palette-footer">
-          <span>{toast ?? '↑↓ navigate · ↵ execute · / or ⌘K toggle'}</span>
-          <span>FORGE COMMAND</span>
+          <span>{toast ?? '↑↓ navigate · ↵ execute · Esc close'}</span>
+          <span>XI QIN</span>
         </div>
       </dialog>
     </div>
